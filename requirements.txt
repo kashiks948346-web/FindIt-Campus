@@ -3,3 +3,6 @@ pandas
 scikit-learn
 plotly
 pillow
+psycopg[binary]>=3.1,<4
+supabase>=2.0,<3
+imageio-ffmpeg>=0.5,<1
