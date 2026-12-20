@@ -142,11 +142,16 @@ def logout():
 
 # -------------------- DATABASE INITIALIZATION --------------------
 
+@st.cache_resource
+def ensure_database_initialized():
+    return initialize_database()
+
+
 database_ready = False
 database_message = ""
 
 try:
-    initialize_database()
+    ensure_database_initialized()
     database_ready = True
 except Exception as exc:
     database_message = str(exc)
@@ -2146,3 +2151,58 @@ elif current_user is not None:
                                 st.error("Unable to reject this claim.")
 
                             st.rerun()
+
+        # ---------------- ANALYTICS & LOGS ----------------
+        with t_logs:
+            st.subheader("Platform Analytics")
+
+            try:
+                stats = get_database_stats()
+
+                if stats:
+                    df_stats = pd.DataFrame([
+                        {"Table": table, "Records": count}
+                        for table, count in stats.items()
+                    ])
+
+                    st.plotly_chart(
+                        px.bar(
+                            df_stats,
+                            x="Table",
+                            y="Records",
+                            title="Database Records Overview",
+                            text="Records"
+                        ),
+                        use_container_width=True
+                    )
+
+                    st.dataframe(
+                        df_stats,
+                        use_container_width=True,
+                        hide_index=True
+                    )
+                else:
+                    st.info("No database statistics available.")
+
+            except Exception as e:
+                st.error("Unable to load platform analytics.")
+                st.exception(e)
+
+            st.divider()
+            st.subheader("Recent Admin Logs")
+
+            try:
+                logs = list_admin_logs(limit=50)
+
+                if logs:
+                    st.dataframe(
+                        pd.DataFrame(logs),
+                        use_container_width=True,
+                        hide_index=True
+                    )
+                else:
+                    st.info("No admin activity logged yet.")
+
+            except Exception as e:
+                st.error("Unable to load admin logs.")
+                st.exception(e)
